@@ -1,0 +1,27 @@
+#!/bin/sh
+set -eu
+
+failed=0
+zero_sha=0000000000000000000000000000000000000000
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_ref" = delete ] && continue
+
+  if [ "$remote_sha" = "$zero_sha" ]; then
+    range="$local_sha"
+  else
+    range="$remote_sha..$local_sha"
+  fi
+
+  if ! git diff --check "$range"; then
+    echo "Push blocked: commits to be pushed contain whitespace errors."
+    failed=1
+  fi
+
+  if git diff "$range" --unified=0 | grep -qE '^\+[^+].*(sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{20,}|xox[baprs]-[0-9A-Za-z-]{20,})'; then
+    echo "Push blocked: commits to be pushed appear to contain a credential."
+    failed=1
+  fi
+done
+
+exit "$failed"
