@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+if ! git diff --cached --check; then
+  echo "Commit blocked: staged changes contain whitespace errors."
+  exit 1
+fi
+
+if git diff --cached --unified=0 | grep -qE '^\+[^+].*(sk-[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{20,}|xox[baprs]-[0-9A-Za-z-]{20,})'; then
+  echo "Commit blocked: staged changes appear to contain a credential."
+  exit 1
+fi
+
+exit 0
